@@ -3,6 +3,7 @@
 Batch-process text files with AI (polish / translate / summarize / fix) in one command.
 一条命令批量调用 AI 处理文本文件（润色 / 翻译 / 总结 / 纠错）。
 
+![CI](https://img.shields.io/github/actions/workflow/status/cx-ssg/ai-batch-processor/test.yml)
 **Python CLI · OpenAI-compatible API (BYOK) · 12 automated tests · Real API verified**
 **Python CLI · OpenAI 兼容 API（BYOK）· 10 个自动化测试 · 真实 API 验证**
 
@@ -22,6 +23,11 @@ python -m processor.cli ./input --action translate \
 
 # key 也可用环境变量：SILICONFLOW_API_KEY / DASHSCOPE_API_KEY / OPENAI_API_KEY
 ```
+
+
+## 🎬 演示 / Demo
+
+![demo](demos/demo.gif)
 
 ## ✨ Features / 功能
 
