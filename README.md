@@ -3,7 +3,7 @@
 Batch-process text files with AI (polish / translate / summarize / fix) in one command.
 一条命令批量调用 AI 处理文本文件（润色 / 翻译 / 总结 / 纠错）。
 
-**Python CLI · OpenAI-compatible API (BYOK) · 10 automated tests · Real API verified**
+**Python CLI · OpenAI-compatible API (BYOK) · 12 automated tests · Real API verified**
 **Python CLI · OpenAI 兼容 API（BYOK）· 10 个自动化测试 · 真实 API 验证**
 
 ---
@@ -29,7 +29,7 @@ python -m processor.cli ./input --action translate \
 - **批量处理**：目录下所有 `.txt` / `.md` 文件，原文件不动，输出到独立目录
 - **BYOK**：任何 OpenAI 兼容 API（SiliconFlow / DeepSeek / OpenAI / 本地 Ollama…），key 走环境变量不落盘
 - **健壮性**：API 失败自动重试（2 次退避）、HTTP 错误明确报错、输出命名 `文件_动作.后缀`
-- **Tested**：10 pytest 用例（本地 mock API，不依赖外网/真实 key）
+- **Tested**：12 pytest 用例（本地 mock API，不依赖外网/真实 key）
 - **Real API verified**：SiliconFlow DeepSeek-V3 实测润色 ✅（`examples/output/`）
 
 ## 📦 Structure / 结构
