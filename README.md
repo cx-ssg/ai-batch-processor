@@ -5,7 +5,7 @@ Batch-process text files with AI (polish / translate / summarize / fix) in one c
 
 ![CI](https://img.shields.io/github/actions/workflow/status/cx-ssg/ai-batch-processor/test.yml)
 **Python CLI · OpenAI-compatible API (BYOK) · 12 automated tests · Real API verified**
-**Python CLI · OpenAI 兼容 API（BYOK）· 10 个自动化测试 · 真实 API 验证**
+**Python CLI · OpenAI 兼容 API（BYOK）· 12 个自动化测试 · 真实 API 验证**
 
 ---
 
@@ -53,7 +53,7 @@ examples/
 ## 🧪 Test / 测试
 
 ```bash
-python -m pytest tests/ -q   # 10 passed（mock API，离线可跑）
+python -m pytest tests/ -q   # 12 passed（mock API，离线可跑）
 ```
 
 ## 🛠 Use cases / 适用场景
