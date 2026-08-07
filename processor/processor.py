@@ -48,7 +48,8 @@ def read_text_files(input_dir: str) -> list[str]:
 def call_api(action: str, text: str, api_url: str, api_key: str,
              model: str = DEFAULT_MODEL, max_retries: int = 2,
              timeout: int = DEFAULT_TIMEOUT) -> str:
-    """调用 OpenAI 兼容 /chat/completions，失败重试 max_retries 次后抛异常"""
+    """调用 OpenAI 兼容 /chat/completions。
+    网络错误/5xx 重试 max_retries 次；4xx（key 错/限流等）立即失败不重试（L-135 审计 B3）。"""
     import requests
 
     payload = {
@@ -66,7 +67,12 @@ def call_api(action: str, text: str, api_url: str, api_key: str,
             if resp.status_code == 200:
                 data = resp.json()
                 return data["choices"][0]["message"]["content"].strip()
+            if 400 <= resp.status_code < 500:
+                # 4xx 是请求/凭证问题，重试无意义
+                raise RuntimeError(f"API 请求被拒绝（HTTP {resp.status_code}）：{resp.text[:200]}")
             last_err = f"HTTP {resp.status_code}: {resp.text[:200]}"
+        except RuntimeError:
+            raise
         except Exception as e:
             last_err = str(e)
         if attempt < max_retries:
@@ -77,8 +83,12 @@ def call_api(action: str, text: str, api_url: str, api_key: str,
 def process_file(src_path: str, action: str, out_dir: str, api_url: str, api_key: str,
                  model: str = DEFAULT_MODEL) -> str:
     """处理单个文件 → 输出文件路径。原文件不改动。"""
-    with open(src_path, encoding="utf-8") as f:
-        text = f.read()
+    try:
+        with open(src_path, encoding="utf-8") as f:
+            text = f.read()
+    except UnicodeDecodeError:
+        # L-135 审计 A1：非 UTF-8 文件报错必须含文件路径，便于定位坏文件
+        raise ValueError(f"文件 {src_path} 不是 UTF-8 编码，已跳过（可用文本工具转码后重试）")
     result = call_api(action, text, api_url=api_url, api_key=api_key, model=model)
 
     base, ext = os.path.splitext(os.path.basename(src_path))

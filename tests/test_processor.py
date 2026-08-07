@@ -11,11 +11,11 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from processor.processor import (
-    ACTIONS, build_messages, read_text_files, call_api, process_file, process_dir,
+    ACTIONS, DEFAULT_MODEL, build_messages, read_text_files, call_api, process_file, process_dir,
 )
 
 # ---- mock OpenAI 兼容 API ----
-STATE = {"fail_first": False, "fail_all": False, "calls": []}
+STATE = {"fail_first": False, "fail_all": False, "fail_401": False, "calls": []}
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
@@ -23,6 +23,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", 0))
         body = json.loads(self.rfile.read(length).decode("utf-8"))
         STATE["calls"].append(body)
+        if STATE["fail_401"]:
+            self.send_response(401)
+            self.end_headers()
+            self.wfile.write(b'{"error": "unauthorized"}')
+            return
         if STATE["fail_all"]:
             self.send_response(500)
             self.end_headers()
@@ -63,6 +68,7 @@ def api():
 def reset_state():
     STATE["fail_first"] = False
     STATE["fail_all"] = False
+    STATE["fail_401"] = False
     STATE["calls"] = []
     yield
 
@@ -79,8 +85,11 @@ def input_dir(tmp_path):
 
 def test_actions_defined():
     assert set(ACTIONS.keys()) == {"polish", "translate", "summarize", "fix"}
-    for v in ACTIONS.values():
-        assert "保持原文语言" in v or "翻译" in v or "总结" in v or "修正" in v
+    # 逐动作精确断言（L-135 审计 B5：不用 OR 组合弱断言）
+    assert "润色" in ACTIONS["polish"] and "保持原文语言" in ACTIONS["polish"]
+    assert "翻译成中文" in ACTIONS["translate"]
+    assert "总结" in ACTIONS["summarize"] and "3-5 句" in ACTIONS["summarize"]
+    assert "修正" in ACTIONS["fix"] and "错别字" in ACTIONS["fix"]
 
 
 def test_build_messages_polish():
@@ -107,7 +116,7 @@ def test_call_api(api):
     out = call_api("polish", "测试内容", api_url=api, api_key="sk-test")
     assert out == "[MOCK:测试内容]"
     req = STATE["calls"][0]
-    assert req["model"]  # 有默认模型
+    assert req["model"] == DEFAULT_MODEL  # L-135 审计 B4：精确断言非空断言
     assert req["messages"][0]["role"] == "system"
 
 
@@ -124,6 +133,25 @@ def test_call_api_final_failure(api):
     STATE["fail_all"] = True
     with pytest.raises(Exception):
         call_api("polish", "x", api_url=api, api_key="k", max_retries=1)
+
+
+def test_call_api_4xx_no_retry(api):
+    """4xx（key 错误等）立即失败，不重试（L-135 审计 B3）"""
+    STATE["fail_401"] = True
+    with pytest.raises(RuntimeError):
+        call_api("polish", "x", api_url=api, api_key="bad-key")
+    assert len(STATE["calls"]) == 1  # 只调一次
+
+
+def test_process_file_non_utf8(tmp_path):
+    """非 UTF-8 文件报错必须含文件路径（L-135 审计 A1）"""
+    src = tmp_path / "gbk.txt"
+    src.write_bytes("中文内容".encode("gbk"))
+    out = tmp_path / "out"
+    out.mkdir()
+    with pytest.raises(ValueError) as exc:
+        process_file(str(src), "polish", out_dir=str(out), api_url="http://x", api_key="k")
+    assert str(src) in str(exc.value)
 
 
 def test_process_file(api, tmp_path):
