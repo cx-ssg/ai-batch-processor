@@ -45,7 +45,7 @@ processor/
 ├── processor.py   # 核心：ACTIONS 模板 / read_text_files / call_api(重试) / process_file / process_dir
 └── cli.py         # CLI 入口（argparse，key 优先级 --api-key > 环境变量）
 tests/
-└── test_processor.py  # 10 用例：mock OpenAI 兼容 API + 重试/失败路径
+└── test_processor.py  # 12 用例：mock OpenAI 兼容 API + 重试/失败路径
 examples/
 └── input/ + output/   # 真实 API 处理示例（README_CN_polished.txt）
 ```
